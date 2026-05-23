@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0a0a0a;
+      --surface: #141414;
+      --surface-2: #1c1c1c;
+      --border: #2a2a2a;
+      --text: #e5e5e5;
+      --text-muted: #888;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --yellow: #f59e0b;
+      --red: #ef4444;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* Auth Screen */
+    .auth-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    .auth-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 3rem;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .auth-box h1 {
+      font-size: 1.75rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .auth-box .subtitle {
+      color: var(--text-muted);
+      margin-bottom: 2rem;
+      font-size: 0.9rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 0.7rem 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .btn {
+      padding: 0.7rem 1.5rem;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      width: 100%;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover { border-color: var(--text-muted); color: var(--text); }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--red);
+      border: 1px solid var(--red);
+    }
+
+    .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.8rem; }
+
+    .auth-toggle {
+      text-align: center;
+      margin-top: 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    .auth-toggle a {
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .error-msg {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: var(--red);
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    /* App Layout */
+    .app { display: none; min-height: 100vh; }
+
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .app-header h1 { font-size: 1.25rem; }
+    .app-header .user-info { display: flex; align-items: center; gap: 1rem; }
+    .app-header .username { color: var(--text-muted); font-size: 0.9rem; }
+
+    .app-content {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    /* Stats */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-align: center;
+    }
+
+    .stat-card .number { font-size: 1.75rem; font-weight: 700; }
+    .stat-card .label { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem; }
+    .stat-card.green .number { color: var(--green); }
+    .stat-card.yellow .number { color: var(--yellow); }
+    .stat-card.red .number { color: var(--red); }
+    .stat-card.blue .number { color: var(--accent); }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .controls input[type="text"] {
+      flex: 1;
+      min-width: 200px;
+      padding: 0.6rem 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+
+    .controls input:focus { outline: none; border-color: var(--accent); }
+
+    .controls select {
+      padding: 0.6rem 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+
+    /* Task List */
+    .task-list { display: flex; flex-direction: column; gap: 0.75rem; }
+
+    .task-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      transition: border-color 0.2s;
+    }
+
+    .task-item:hover { border-color: #3a3a3a; }
+
+    .task-item.completed { opacity: 0.5; }
+    .task-item.completed .task-title { text-decoration: line-through; }
+
+    .task-checkbox {
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      cursor: pointer;
+      flex-shrink: 0;
+      margin-top: 2px;
+      transition: all 0.2s;
+    }
+
+    .task-checkbox:hover { border-color: var(--accent); }
+    .task-checkbox.checked { background: var(--green); border-color: var(--green); }
+
+    .task-body { flex: 1; }
+    .task-title { font-weight: 600; margin-bottom: 0.3rem; }
+    .task-desc { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+
+    .task-meta {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      font-size: 0.7rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .tag-high { background: rgba(239, 68, 68, 0.15); color: var(--red); }
+    .tag-medium { background: rgba(245, 158, 11, 0.15); color: var(--yellow); }
+    .tag-low { background: rgba(16, 185, 129, 0.15); color: var(--green); }
+    .tag-category { background: rgba(59, 130, 246, 0.1); color: var(--accent); }
+
+    .task-actions {
+      display: flex;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .task-actions button {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 0.25rem;
+    }
+
+    .task-actions button:hover { color: var(--text); }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .modal-overlay.active { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 500px;
+    }
+
+    .modal h2 { margin-bottom: 1.5rem; }
+
+    .modal-actions {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: flex-end;
+      margin-top: 1.5rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--text-muted);
+    }
+
+    .empty-state .icon { font-size: 3rem; margin-bottom: 1rem; }
+    .empty-state p { margin-bottom: 1.5rem; }
+
+    @media (max-width: 768px) {
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .controls { flex-direction: column; }
+      .controls input[type="text"] { min-width: unset; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Auth Screen -->
+  <div class="auth-container" id="auth-screen">
+    <div class="auth-box">
+      <h1 id="auth-title">Sign In</h1>
+      <p class="subtitle" id="auth-subtitle">Welcome back to TaskFlow</p>
+      <div class="error-msg" id="auth-error"></div>
+      <form id="auth-form">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="auth-username" placeholder="Enter username" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="auth-password" placeholder="Enter password" required>
+        </div>
+        <button type="submit" class="btn btn-primary" id="auth-btn">Sign In</button>
+      </form>
+      <p class="auth-toggle">
+        <span id="auth-toggle-text">Don't have an account?</span>
+        <a id="auth-toggle-link" onclick="toggleAuth()">Create one</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- App -->
+  <div class="app" id="app-screen">
+    <div class="app-header">
+      <h1>📋 TaskFlow</h1>
+      <div class="user-info">
+        <span class="username" id="display-username"></span>
+        <button class="btn btn-ghost btn-sm" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <div class="app-content">
+      <div class="stats-row">
+        <div class="stat-card blue"><div class="number" id="stat-total">0</div><div class="label">Total Tasks</div></div>
+        <div class="stat-card yellow"><div class="number" id="stat-pending">0</div><div class="label">Pending</div></div>
+        <div class="stat-card green"><div class="number" id="stat-completed">0</div><div class="label">Completed</div></div>
+        <div class="stat-card red"><div class="number" id="stat-high">0</div><div class="label">High Priority</div></div>
+      </div>
+
+      <div class="controls">
+        <input type="text" id="search-input" placeholder="Search tasks...">
+        <select id="filter-status">
+          <option value="all">All Status</option>
+          <option value="pending">Pending</option>
+          <option value="completed">Completed</option>
+        </select>
+        <select id="filter-priority">
+          <option value="all">All Priority</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ Add Task</button>
+      </div>
+
+      <div class="task-list" id="task-list"></div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Modal -->
+  <div class="modal-overlay" id="task-modal">
+    <div class="modal">
+      <h2 id="modal-title">Add Task</h2>
+      <form id="task-form">
+        <div class="form-group">
+          <label>Title</label>
+          <input type="text" id="task-title" placeholder="What needs to be done?" required>
+        </div>
+        <div class="form-group">
+          <label>Description (optional)</label>
+          <textarea id="task-desc" placeholder="Add details..." rows="3"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="task-category">
+            <option value="general">General</option>
+            <option value="work">Work</option>
+            <option value="personal">Personal</option>
+            <option value="health">Health</option>
+            <option value="finance">Finance</option>
+            <option value="learning">Learning</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Priority</label>
+          <select id="task-priority">
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Due Date (optional)</label>
+          <input type="date" id="task-due">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="modal-submit-btn">Add Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let isLogin = true;
+    let editingTaskId = null;
+
+    // Auth
+    function toggleAuth() {
+      isLogin = !isLogin;
+      document.getElementById('auth-title').textContent = isLogin ? 'Sign In' : 'Create Account';
+      document.getElementById('auth-subtitle').textContent = isLogin ? 'Welcome back to TaskFlow' : 'Get started with TaskFlow';
+      document.getElementById('auth-btn').textContent = isLogin ? 'Sign In' : 'Create Account';
+      document.getElementById('auth-toggle-text').textContent = isLogin ? "Don't have an account?" : 'Already have an account?';
+      document.getElementById('auth-toggle-link').textContent = isLogin ? 'Create one' : 'Sign in';
+      document.getElementById('auth-error').style.display = 'none';
+    }
+
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('auth-username').value;
+      const password = document.getElementById('auth-password').value;
+      const endpoint = isLogin ? '/api/login' : '/api/register';
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          document.getElementById('auth-error').textContent = data.error;
+          document.getElementById('auth-error').style.display = 'block';
+          return;
+        }
+
+        showApp(data.username);
+      } catch (err) {
+        document.getElementById('auth-error').textContent = 'Something went wrong';
+        document.getElementById('auth-error').style.display = 'block';
+      }
+    });
+
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/me');
+        if (res.ok) {
+          const data = await res.json();
+          showApp(data.username);
+        }
+      } catch (err) {}
+    }
+
+    function showApp(username) {
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app-screen').style.display = 'block';
+      document.getElementById('display-username').textContent = username;
+      loadTasks();
+      loadStats();
+    }
+
+    async function logout() {
+      await fetch('/api/logout', { method: 'POST' });
+      document.getElementById('auth-screen').style.display = 'flex';
+      document.getElementById('app-screen').style.display = 'none';
+    }
+
+    // Tasks
+    async function loadTasks() {
+      const search = document.getElementById('search-input').value;
+      const status = document.getElementById('filter-status').value;
+      const priority = document.getElementById('filter-priority').value;
+
+      const params = new URLSearchParams();
+      if (search) params.set('search', search);
+      if (status !== 'all') params.set('status', status);
+      if (priority !== 'all') params.set('priority', priority);
+
+      try {
+        const res = await fetch('/api/tasks?' + params.toString());
+        if (!res.ok) return;
+        const tasks = await res.json();
+        renderTasks(tasks);
+      } catch (err) {
+        console.error('Load tasks error:', err);
+      }
+    }
+
+    function renderTasks(tasks) {
+      const list = document.getElementById('task-list');
+
+      if (tasks.length === 0) {
+        list.innerHTML = '<div class="empty-state"><div class="icon">📝</div><p>No tasks yet. Add one to get started!</p></div>';
+        return;
+      }
+
+      list.innerHTML = tasks.map(task => `
+        <div class="task-item ${task.status === 'completed' ? 'completed' : ''}">
+          <div class="task-checkbox ${task.status === 'completed' ? 'checked' : ''}" onclick="toggleTask(${task.id}, '${task.status}')"></div>
+          <div class="task-body">
+            <div class="task-title">${escapeHtml(task.title)}</div>
+            ${task.description ? `<div class="task-desc">${escapeHtml(task.description)}</div>` : ''}
+            <div class="task-meta">
+              <span class="tag tag-${task.priority}">${task.priority}</span>
+              <span class="tag tag-category">${task.category}</span>
+              ${task.due_date ? `<span style="font-size:0.75rem;color:var(--text-muted)">Due: ${task.due_date}</span>` : ''}
+            </div>
+          </div>
+          <div class="task-actions">
+            <button onclick="editTask(${task.id})" title="Edit">✏️</button>
+            <button onclick="deleteTask(${task.id})" title="Delete">🗑️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function toggleTask(id, currentStatus) {
+      const newStatus = currentStatus === 'completed' ? 'pending' : 'completed';
+      await fetch('/api/tasks/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus })
+      });
+      loadTasks();
+      loadStats();
+    }
+
+    async function deleteTask(id) {
+      if (!confirm('Delete this task?')) return;
+      await fetch('/api/tasks/' + id, { method: 'DELETE' });
+      loadTasks();
+      loadStats();
+    }
+
+    function openAddModal() {
+      editingTaskId = null;
+      document.getElementById('modal-title').textContent = 'Add Task';
+      document.getElementById('modal-submit-btn').textContent = 'Add Task';
+      document.getElementById('task-form').reset();
+      document.getElementById('task-modal').classList.add('active');
+    }
+
+    async function editTask(id) {
+      const res = await fetch('/api/tasks');
+      const tasks = await res.json();
+      const task = tasks.find(t => t.id === id);
+      if (!task) return;
+
+      editingTaskId = id;
+      document.getElementById('modal-title').textContent = 'Edit Task';
+      document.getElementById('modal-submit-btn').textContent = 'Save Changes';
+      document.getElementById('task-title').value = task.title;
+      document.getElementById('task-desc').value = task.description || '';
+      document.getElementById('task-category').value = task.category;
+      document.getElementById('task-priority').value = task.priority;
+      document.getElementById('task-due').value = task.due_date || '';
+      document.getElementById('task-modal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('task-modal').classList.remove('active');
+      editingTaskId = null;
+    }
+
+    document.getElementById('task-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const body = {
+        title: document.getElementById('task-title').value,
+        description: document.getElementById('task-desc').value,
+        category: document.getElementById('task-category').value,
+        priority: document.getElementById('task-priority').value,
+        due_date: document.getElementById('task-due').value || null
+      };
+
+      try {
+        let res;
+        if (editingTaskId) {
+          res = await fetch('/api/tasks/' + editingTaskId, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+        } else {
+          res = await fetch('/api/tasks', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+        }
+
+        if (!res.ok) {
+          const data = await res.json();
+          alert('Error: ' + (data.error || 'Failed to save task'));
+          return;
+        }
+      } catch (err) {
+        alert('Failed to save task');
+        return;
+      }
+
+      closeModal();
+      loadTasks();
+      loadStats();
+    });
+
+    async function loadStats() {
+      try {
+        const res = await fetch('/api/stats');
+        if (!res.ok) return;
+        const stats = await res.json();
+        document.getElementById('stat-total').textContent = stats.total;
+        document.getElementById('stat-pending').textContent = stats.pending;
+        document.getElementById('stat-completed').textContent = stats.completed;
+        document.getElementById('stat-high').textContent = stats.highPriority;
+      } catch (err) {
+        console.error('Stats error:', err);
+      }
+    }
+
+    // Filters
+    document.getElementById('search-input').addEventListener('input', debounce(loadTasks, 300));
+    document.getElementById('filter-status').addEventListener('change', loadTasks);
+    document.getElementById('filter-priority').addEventListener('change', loadTasks);
+
+    function debounce(fn, ms) {
+      let timer;
+      return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), ms); };
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // Close modal on overlay click
+    document.getElementById('task-modal').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('task-modal')) closeModal();
+    });
+
+    // Init
+    checkAuth();
+  </script>
+</body>
+</html>

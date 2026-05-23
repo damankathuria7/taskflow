@@ -1,0 +1,4 @@
+node_modules/
+taskflow.db
+.env
+.jwt_secret
